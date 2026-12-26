@@ -45,10 +45,12 @@ namespace WallpaperChanger
     // part of the shared framework, so the project's zero-NuGet rule holds.
     internal static class Updater
     {
-        public const string OwnerRepo = "tiny-andr/WallpaperChanger";
+        public const string ProductName = "WallpaperChanger";
+        public const string OwnerRepo = "tiny-andr/" + ProductName;
         public const string ManifestUrl = "https://github.com/" + OwnerRepo + "/releases/latest/download/latest.json";
         public const string ReleasesUrl = "https://github.com/" + OwnerRepo + "/releases/latest";
         public const string PlatformKey = "windows-x64";
+        public const string InstallerPlatform = "win-x64";
 
         // Public GitHub proxies, tried in this order after the direct URL.
         // They are free services and can disappear at any time, which is why
@@ -145,8 +147,8 @@ namespace WallpaperChanger
         //   "page_url": "https://github.com/...",       (optional)
         //   "assets": {
         //     "windows-x64": {
-        //       "name": "WallpaperChanger-Setup-3.0.3.exe",
-        //       "url": "https://github.com/.../WallpaperChanger-Setup-3.0.3.exe",
+        //       "name": "WallpaperChanger-v3.0.3-win-x64.exe",
+        //       "url": "https://github.com/.../WallpaperChanger-v3.0.3-win-x64.exe",
         //       "size": 4712345,
         //       "sha256": "<64 hex chars>"             ("sha256:<hex>" also accepted)
         //     }
@@ -206,6 +208,8 @@ namespace WallpaperChanger
             info.AssetSize = Num(a, "size");
             info.Sha256 = Str(a, "sha256");
             if (info.Sha256.Length == 0) info.Sha256 = Str(a, "digest");
+            if (!string.Equals(info.AssetName, CanonicalInstallerName(info.Version), StringComparison.Ordinal))
+                throw new UpdateException(Loc.T("update.err.manifest"));
         }
 
         private static string Str(JsonElement e, string name)
@@ -236,6 +240,13 @@ namespace WallpaperChanger
         }
 
         // ---- versions ------------------------------------------------------
+
+        // Canonical installer asset name: <product>-v<version>-<platform>-<arch>.exe.
+        // tools/WallpaperChanger.iss and tools/build_dist.py must produce the same name.
+        public static string CanonicalInstallerName(string version)
+        {
+            return ProductName + "-v" + NormalizeVersion(version) + "-" + InstallerPlatform + ".exe";
+        }
 
         public static bool IsNewer(UpdateInfo info, string currentVersion)
         {
@@ -363,6 +374,9 @@ namespace WallpaperChanger
             Action<long, long> progress, CancellationToken ct, int startIndex)
         {
             if (info == null) throw new UpdateException(Loc.T("update.err.manifest"));
+            string expectedName = CanonicalInstallerName(info.Version);
+            if (!string.Equals(info.AssetName, expectedName, StringComparison.Ordinal))
+                throw new UpdateException(Loc.T("update.err.manifest"));
             if (string.IsNullOrEmpty(info.AssetUrl)) throw new UpdateException(Loc.T("update.err.nourl"));
             string expected = DigestHex(info.Sha256);
             if (expected.Length != 64)
@@ -375,9 +389,7 @@ namespace WallpaperChanger
             if (info.AssetSize <= 0) throw new UpdateException(Loc.T("update.err.nosize"));
 
             Directory.CreateDirectory(destDir);
-            string name = string.IsNullOrEmpty(info.AssetName)
-                ? "WallpaperChanger-Setup.exe" : Path.GetFileName(info.AssetName);
-            if (string.IsNullOrEmpty(name)) name = "WallpaperChanger-Setup.exe";
+            string name = expectedName;
             string final = Path.Combine(destDir, name);
             string part = final + ".part";
             TryDelete(part);
@@ -550,7 +562,7 @@ namespace WallpaperChanger
         {
             try
             {
-                foreach (string f in Directory.GetFiles(dir, "WallpaperChanger-Setup*.exe"))
+                foreach (string f in Directory.GetFiles(dir, ProductName + "-v*.exe"))
                 {
                     if (!string.Equals(Path.GetFileName(f), keepName, StringComparison.OrdinalIgnoreCase))
                     {

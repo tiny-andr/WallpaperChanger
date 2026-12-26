@@ -21,7 +21,7 @@ GOOD_ISS = (
     "#define MyAppVersion Trim(FileRead(MyAppVersionFile))\n"
     "#expr FileClose(MyAppVersionFile)\n"
     "OutputDir=..\\dist\n"
-    "OutputBaseFilename=WallpaperChanger-Setup-{#MyAppVersion}\n"
+    "OutputBaseFilename=WallpaperChanger-v{#MyAppVersion}-win-x64\n"
     'Source: "..\\native\\WallpaperChanger\\bin\\Release\\net8.0-windows\\win-x64\\publish\\{#MyAppExe}"; DestDir: "{app}"\n'
 )
 
@@ -101,17 +101,23 @@ class RepoInvariantTests(unittest.TestCase):
         errors = check_repo.check(root)
         self.assertTrue(any("OutputDir" in e and "dist/" in e for e in errors), errors)
 
-    def test_rejects_unversioned_installer_output(self):
-        root = self.fixture(
-            **{
-                "tools/WallpaperChanger.iss": GOOD_ISS.replace(
-                    "WallpaperChanger-Setup-{#MyAppVersion}",
-                    "WallpaperChanger-Setup",
+    def test_rejects_noncanonical_installer_output(self):
+        canonical = "WallpaperChanger-v{#MyAppVersion}-win-x64"
+        for bad in (
+            "WallpaperChanger-Setup-{#MyAppVersion}",
+            "WallpaperChanger-v{#MyAppVersion}",
+            "WallpaperChanger-{#MyAppVersion}-win-x64",
+            "WallpaperChanger-v{#MyAppVersion}-windows-x64",
+            "WallpaperChanger-v{#MyAppVersion}-win-x64-Setup",
+        ):
+            with self.subTest(bad=bad):
+                root = self.fixture(
+                    **{
+                        "tools/WallpaperChanger.iss": GOOD_ISS.replace(canonical, bad)
+                    }
                 )
-            }
-        )
-        errors = check_repo.check(root)
-        self.assertTrue(any("OutputBaseFilename" in e for e in errors), errors)
+                errors = check_repo.check(root)
+                self.assertTrue(any("OutputBaseFilename" in e for e in errors), errors)
 
     def test_rejects_installer_packaging_from_removed_root_dir(self):
         root = self.fixture(

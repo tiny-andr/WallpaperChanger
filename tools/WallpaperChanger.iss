@@ -2,6 +2,7 @@
 ; Build:  "C:\Users\Administrator\InnoSetup6\ISCC.exe" WallpaperChanger.iss
 
 #define MyAppName "WallpaperChanger"
+#define MyAppPublisher "tiny-andr"
 #define MyAppVersionFile FileOpen(AddBackslash(SourcePath) + "..\version.txt")
 #if !MyAppVersionFile
   #error Cannot open ..\version.txt for the release version
@@ -14,7 +15,7 @@
 AppId={{B3F5A8E2-7C4D-4A9E-9B2F-1D5E8C7A0F3B}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppPublisher=local
+AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExe}
@@ -34,9 +35,10 @@ DisableProgramGroupPage=yes
 ; The .iss itself is source and stays here; the exe it packages is the
 ; intermediate publish output under native\WallpaperChanger\bin\.
 OutputDir=..\dist
-OutputBaseFilename=WallpaperChanger-Setup-{#MyAppVersion}
+OutputBaseFilename=WallpaperChanger-v{#MyAppVersion}-win-x64
 SetupIconFile=..\icon.ico
 VersionInfoVersion={#MyAppVersion}
+VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Installer
 
 [Languages]

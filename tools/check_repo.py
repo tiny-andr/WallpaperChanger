@@ -59,10 +59,10 @@ def check(root: Path) -> list[str]:
     if not re.search(r"(?m)^OutputDir=\.\.\\dist\s*$", iss):
         errors.append(f"{iss_rel}: OutputDir must be ..\\dist (deliverables belong in dist/)")
     if not re.search(
-        r"(?m)^OutputBaseFilename=WallpaperChanger-Setup-\{#MyAppVersion\}\s*$", iss
+        r"(?m)^OutputBaseFilename=WallpaperChanger-v\{#MyAppVersion\}-win-x64\s*$", iss
     ):
         errors.append(
-            f"{iss_rel}: OutputBaseFilename must be WallpaperChanger-Setup-{{#MyAppVersion}}"
+            f"{iss_rel}: OutputBaseFilename must be WallpaperChanger-v{{#MyAppVersion}}-win-x64"
         )
     publish_source = (
         r'Source: "..\native\WallpaperChanger\bin\Release\net8.0-windows\win-x64'

@@ -9,7 +9,7 @@ Pipeline (intermediates never enter dist/):
   1. dotnet publish native/WallpaperChanger/WallpaperChanger.csproj -c Release -r win-x64
        -> native/WallpaperChanger/bin/Release/net8.0-windows/win-x64/publish/WallpaperChanger.exe
   2. ISCC tools/WallpaperChanger.iss
-       -> dist/WallpaperChanger-Setup-<version>.exe
+       -> dist/WallpaperChanger-v<version>-win-x64.exe
   3. dist/latest.json
        -> release manifest read by the built-in updater (version, notes, URL, exact size, SHA-256)
 
@@ -45,10 +45,15 @@ PUBLISH_DIR = (
     / "publish"
 )
 APP_EXE = "WallpaperChanger.exe"
+PRODUCT_NAME = "WallpaperChanger"
+INSTALLER_PLATFORM = "win-x64"
 REPO = "tiny-andr/WallpaperChanger"
 MANIFEST_NAME = "latest.json"
 VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
-SETUP_RE = re.compile(r"WallpaperChanger-Setup(?:-\d+\.\d+\.\d+)?\.exe")
+INSTALLER_FILE_HINT = f"{PRODUCT_NAME}-v<version>-{INSTALLER_PLATFORM}.exe"
+SETUP_RE = re.compile(
+    re.escape(PRODUCT_NAME) + r"-v\d+\.\d+\.\d+-" + re.escape(INSTALLER_PLATFORM) + r"\.exe"
+)
 
 
 class BuildError(Exception):
@@ -69,7 +74,7 @@ def read_version(root: Path = ROOT) -> str:
 def setup_file_name(version: str) -> str:
     if not VERSION_RE.fullmatch(version):
         raise BuildError(f"invalid version for installer name: {version!r}")
-    return f"WallpaperChanger-Setup-{version}.exe"
+    return f"{PRODUCT_NAME}-v{version}-{INSTALLER_PLATFORM}.exe"
 
 
 def normalize_notes(notes: str) -> str:
@@ -136,7 +141,7 @@ def prepare_dist(dist: Path) -> None:
     stray = unexpected_entries(dist)
     if stray:
         raise BuildError(
-            f"{dist} may only contain {MANIFEST_NAME} and WallpaperChanger-Setup-*.exe; "
+            f"{dist} may only contain {MANIFEST_NAME} and {INSTALLER_FILE_HINT}; "
             f"move these away first: {', '.join(stray)}"
         )
     dist.mkdir(parents=True, exist_ok=True)
@@ -219,7 +224,7 @@ def build(notes: str = "", *, skip_publish: bool = False, iscc_path: str | None 
     stray = unexpected_entries(DIST)
     if stray:
         raise BuildError(
-            f"{DIST} may only contain {MANIFEST_NAME} and WallpaperChanger-Setup-*.exe; "
+            f"{DIST} may only contain {MANIFEST_NAME} and {INSTALLER_FILE_HINT}; "
             f"move these away first: {', '.join(stray)}"
         )
     if skip_publish:

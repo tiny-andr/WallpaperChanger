@@ -2980,6 +2980,10 @@ namespace WallpaperChanger
                     Updater.DigestMatches("sha256:" + shaAbc.ToUpperInvariant(), shaAbc),
                     "mismatch");
 
+                CheckUpdate(ref pass, ref fail, "canonical installer name derives from version",
+                    Updater.CanonicalInstallerName("v3.0.4") == "WallpaperChanger-v3.0.4-win-x64.exe",
+                    Updater.CanonicalInstallerName("v3.0.4"));
+
                 CheckUpdate(ref pass, ref fail, "manifest endpoint is the fixed static URL",
                     Updater.ManifestUrl == "https://github.com/tiny-andr/WallpaperChanger/releases/latest/download/latest.json",
                     Updater.ManifestUrl);
@@ -2989,11 +2993,11 @@ namespace WallpaperChanger
                     + "\"notes\":\"line 1\\nline 2\","
                     + "\"page_url\":\"https://github.com/tiny-andr/WallpaperChanger/releases/tag/v3.0.3\","
                     + "\"assets\":{"
-                    + "\"windows-arm64\":{\"name\":\"WallpaperChanger-Setup-3.0.3-arm64.exe\","
+                    + "\"windows-arm64\":{\"name\":\"WallpaperChanger-v3.0.3-win-arm64.exe\","
                     + "\"url\":\"https://example.com/arm64.exe\",\"size\":111,"
                     + "\"sha256\":\"" + new string('b', 64) + "\"},"
-                    + "\"windows-x64\":{\"name\":\"WallpaperChanger-Setup-3.0.3.exe\","
-                    + "\"url\":\"https://github.com/tiny-andr/WallpaperChanger/releases/download/v3.0.3/WallpaperChanger-Setup-3.0.3.exe\","
+                    + "\"windows-x64\":{\"name\":\"WallpaperChanger-v3.0.3-win-x64.exe\","
+                    + "\"url\":\"https://github.com/tiny-andr/WallpaperChanger/releases/download/v3.0.3/WallpaperChanger-v3.0.3-win-x64.exe\","
                     + "\"size\":66631520,\"sha256\":\"" + shaAbc + "\"}"
                     + "}}";
                 UpdateInfo info = Updater.ParseManifestJson(json);
@@ -3002,7 +3006,7 @@ namespace WallpaperChanger
                 CheckUpdate(ref pass, ref fail, "manifest notes are read",
                     info.Notes == "line 1\nline 2", info.Notes);
                 CheckUpdate(ref pass, ref fail, "manifest windows-x64 asset is picked",
-                    info.AssetName == "WallpaperChanger-Setup-3.0.3.exe", info.AssetName);
+                    info.AssetName == "WallpaperChanger-v3.0.3-win-x64.exe", info.AssetName);
                 CheckUpdate(ref pass, ref fail, "manifest asset size is read",
                     info.AssetSize == 66631520, info.AssetSize.ToString());
                 CheckUpdate(ref pass, ref fail, "manifest asset sha256 is kept",
@@ -3026,12 +3030,36 @@ namespace WallpaperChanger
                 // Array form with a platform field works too.
                 UpdateInfo arr = Updater.ParseManifestJson(
                     "{\"version\":\"3.0.4\",\"assets\":["
-                    + "{\"platform\":\"windows-arm64\",\"name\":\"arm64.exe\",\"url\":\"https://example.com/arm64.exe\",\"size\":1,\"sha256\":\"" + new string('b', 64) + "\"},"
-                    + "{\"platform\":\"windows-x64\",\"name\":\"x64.exe\",\"url\":\"https://example.com/x64.exe\",\"size\":2,\"sha256\":\"" + shaAbc + "\"}"
+                    + "{\"platform\":\"windows-arm64\",\"name\":\"WallpaperChanger-v3.0.4-win-arm64.exe\",\"url\":\"https://example.com/WallpaperChanger-v3.0.4-win-arm64.exe\",\"size\":1,\"sha256\":\"" + new string('b', 64) + "\"},"
+                    + "{\"platform\":\"windows-x64\",\"name\":\"WallpaperChanger-v3.0.4-win-x64.exe\",\"url\":\"https://example.com/WallpaperChanger-v3.0.4-win-x64.exe\",\"size\":2,\"sha256\":\"" + shaAbc + "\"}"
                     + "]}");
                 CheckUpdate(ref pass, ref fail, "array manifest picks windows-x64",
-                    arr.Version == "3.0.4" && arr.AssetName == "x64.exe" && arr.AssetSize == 2,
+                    arr.Version == "3.0.4" && arr.AssetName == "WallpaperChanger-v3.0.4-win-x64.exe" && arr.AssetSize == 2,
                     arr.AssetName + "/" + arr.AssetSize);
+
+                string[] badNames = {
+                    "WallpaperChanger-Setup-3.0.3.exe",
+                    "WallpaperChanger-3.0.3-win-x64.exe",
+                    "WallpaperChanger-v3.0.2-win-x64.exe",
+                    "WallpaperChanger-v3.0.3-windows-x64.exe",
+                    "WallpaperChanger-Setup-v3.0.3-win-x64.exe",
+                    "..\\WallpaperChanger-v3.0.3-win-x64.exe"
+                };
+                foreach (string badName in badNames)
+                {
+                    bool rejected = false;
+                    try
+                    {
+                        Updater.ParseManifestJson(
+                            "{\"version\":\"3.0.3\",\"assets\":{\"windows-x64\":{"
+                            + "\"name\":\"" + badName.Replace("\\", "\\\\") + "\","
+                            + "\"url\":\"https://example.com/setup.exe\",\"size\":1,"
+                            + "\"sha256\":\"" + shaAbc + "\"}}}");
+                    }
+                    catch (UpdateException) { rejected = true; }
+                    CheckUpdate(ref pass, ref fail, "non-canonical asset name rejected: " + badName,
+                        rejected, "accepted");
+                }
 
                 UpdateInfo bare = Updater.ParseManifestJson(
                     "{\"version\":\"3.0.0\",\"assets\":{}}");
@@ -3060,6 +3088,7 @@ namespace WallpaperChanger
                     System.IO.Directory.CreateDirectory(rejectDir);
                     UpdateInfo noHash = new UpdateInfo();
                     noHash.Version = "3.0.3";
+                    noHash.AssetName = Updater.CanonicalInstallerName(noHash.Version);
                     noHash.AssetUrl = "https://example.com/setup.exe";
                     noHash.AssetSize = 10;
                     bool threw = false;
@@ -3070,6 +3099,7 @@ namespace WallpaperChanger
 
                     UpdateInfo noSize = new UpdateInfo();
                     noSize.Version = "3.0.3";
+                    noSize.AssetName = Updater.CanonicalInstallerName(noSize.Version);
                     noSize.AssetUrl = "https://example.com/setup.exe";
                     noSize.Sha256 = "sha256:" + shaAbc;
                     threw = false;
@@ -3080,12 +3110,25 @@ namespace WallpaperChanger
 
                     UpdateInfo noUrl = new UpdateInfo();
                     noUrl.Version = "3.0.3";
+                    noUrl.AssetName = Updater.CanonicalInstallerName(noUrl.Version);
                     noUrl.AssetSize = 10;
                     noUrl.Sha256 = "sha256:" + shaAbc;
                     threw = false;
                     try { Updater.Download(noUrl, rejectDir, null, System.Threading.CancellationToken.None); }
                     catch (UpdateException) { threw = true; }
                     CheckUpdate(ref pass, ref fail, "missing url refuses download",
+                        threw, "no exception");
+
+                    UpdateInfo legacyName = new UpdateInfo();
+                    legacyName.Version = "3.0.3";
+                    legacyName.AssetName = "WallpaperChanger-Setup-3.0.3.exe";
+                    legacyName.AssetUrl = "https://example.com/setup.exe";
+                    legacyName.AssetSize = 10;
+                    legacyName.Sha256 = "sha256:" + shaAbc;
+                    threw = false;
+                    try { Updater.Download(legacyName, rejectDir, null, System.Threading.CancellationToken.None); }
+                    catch (UpdateException) { threw = true; }
+                    CheckUpdate(ref pass, ref fail, "non-canonical asset name refuses download",
                         threw, "no exception");
                 }
                 finally

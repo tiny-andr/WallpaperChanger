@@ -24,7 +24,7 @@ class BuildDistTests(unittest.TestCase):
 
     def test_versioned_installer_name(self):
         self.assertEqual(
-            build_dist.setup_file_name("3.0.4"), "WallpaperChanger-Setup-3.0.4.exe"
+            build_dist.setup_file_name("3.0.4"), "WallpaperChanger-v3.0.4-win-x64.exe"
         )
         for bad in ("v3.0.4", "3.0", "3.0.4-beta", "../3.0.4", ""):
             with self.subTest(bad=bad), self.assertRaises(build_dist.BuildError):
@@ -33,7 +33,7 @@ class BuildDistTests(unittest.TestCase):
     def test_manifest_describes_exact_installer_bytes(self):
         tmp = self.tmpdir()
         payload = b"MZ fake installer payload " * 97
-        installer = tmp / "WallpaperChanger-Setup-1.2.3.exe"
+        installer = tmp / "WallpaperChanger-v1.2.3-win-x64.exe"
         installer.write_bytes(payload)
 
         manifest = build_dist.build_manifest(
@@ -50,9 +50,9 @@ class BuildDistTests(unittest.TestCase):
         self.assertEqual(
             asset,
             {
-                "name": "WallpaperChanger-Setup-1.2.3.exe",
+                "name": "WallpaperChanger-v1.2.3-win-x64.exe",
                 "url": "https://github.com/tiny-andr/WallpaperChanger/releases/download/"
-                "v1.2.3/WallpaperChanger-Setup-1.2.3.exe",
+                "v1.2.3/WallpaperChanger-v1.2.3-win-x64.exe",
                 "size": len(payload),
                 "sha256": hashlib.sha256(payload).hexdigest(),
             },
@@ -60,7 +60,7 @@ class BuildDistTests(unittest.TestCase):
 
     def test_write_manifest_round_trips_unicode_notes(self):
         tmp = self.tmpdir()
-        installer = tmp / "WallpaperChanger-Setup-1.2.3.exe"
+        installer = tmp / "WallpaperChanger-v1.2.3-win-x64.exe"
         installer.write_bytes(b"setup")
         manifest = build_dist.build_manifest("1.2.3", "- 修复问题\n- 优化流畅度", installer)
         out = tmp / "latest.json"
@@ -76,18 +76,38 @@ class BuildDistTests(unittest.TestCase):
     def test_prepare_dist_replaces_old_generated_deliverables(self):
         dist = self.tmpdir() / "dist"
         dist.mkdir()
-        (dist / "WallpaperChanger-Setup-3.0.3.exe").write_bytes(b"old versioned")
-        (dist / "WallpaperChanger-Setup.exe").write_bytes(b"legacy unversioned")
+        (dist / "WallpaperChanger-v3.0.3-win-x64.exe").write_bytes(b"old versioned")
+        (dist / "WallpaperChanger-v3.0.4-win-x64.exe").write_bytes(b"new versioned")
         (dist / "latest.json").write_text("{}", encoding="utf-8")
 
         build_dist.prepare_dist(dist)
 
         self.assertEqual(list(dist.iterdir()), [])
 
+    def test_prepare_dist_refuses_legacy_or_noncanonical_names(self):
+        for name in (
+            "WallpaperChanger-Setup-3.0.4.exe",
+            "WallpaperChanger-Setup.exe",
+            "WallpaperChanger-3.0.4-win-x64.exe",
+            "WallpaperChanger-v3.0.4.exe",
+            "WallpaperChanger-v3.0.4-windows-x64.exe",
+            "WallpaperChanger-v3.0.4-win-x64-Setup.exe",
+        ):
+            with self.subTest(name=name):
+                dist = self.tmpdir() / "dist"
+                dist.mkdir()
+                misnamed = dist / name
+                misnamed.write_bytes(b"not a canonical deliverable")
+
+                with self.assertRaises(build_dist.BuildError):
+                    build_dist.prepare_dist(dist)
+
+                self.assertEqual(misnamed.read_bytes(), b"not a canonical deliverable")
+
     def test_prepare_dist_refuses_foreign_files_without_deleting_anything(self):
         dist = self.tmpdir() / "dist"
         dist.mkdir()
-        generated = dist / "WallpaperChanger-Setup-3.0.3.exe"
+        generated = dist / "WallpaperChanger-v3.0.4-win-x64.exe"
         generated.write_bytes(b"old")
         foreign = dist / "notes.txt"
         foreign.write_text("keep me", encoding="utf-8")

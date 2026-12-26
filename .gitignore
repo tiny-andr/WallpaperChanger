@@ -2,7 +2,7 @@
 bin/
 obj/
 
-# final deliverables only: WallpaperChanger-Setup-<version>.exe and latest.json.
+# final deliverables only: WallpaperChanger-v<version>-win-x64.exe and latest.json.
 # The tracked .iss source lives in tools/; nothing generated belongs in the repo root.
 dist/
 

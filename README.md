@@ -44,7 +44,7 @@ The palette is a "print room": neutral plaster walls and warm-white mounts, with
 
 ## Install
 
-Grab the latest installer from the [Releases](https://github.com/tiny-andr/WallpaperChanger/releases) page (`WallpaperChanger-Setup-<version>.exe`, Chinese wizard, works on Windows 10/11 x64). Re-running the installer upgrades in place and keeps your existing config.
+Grab the latest installer from the [Releases](https://github.com/tiny-andr/WallpaperChanger/releases) page (`WallpaperChanger-v<version>-win-x64.exe`, Chinese wizard, works on Windows 10/11 x64). Re-running the installer upgrades in place and keeps your existing config.
 
 No .NET runtime needed — the app is self-contained.
 
@@ -70,7 +70,7 @@ python tools/build_dist.py --notes-file release-notes.txt
 
 The script publishes the NativeAOT build, compiles the installer from `tools/WallpaperChanger.iss`, and writes the update manifest. The final deliverables live only in the top-level `dist/` directory:
 
-- `dist/WallpaperChanger-Setup-<version>.exe` — the versioned installer
+- `dist/WallpaperChanger-v<version>-win-x64.exe` — the versioned installer
 - `dist/latest.json` — the manifest read by the built-in updater (version, notes, download URL, exact size and SHA-256); supply the notes with `--notes-file` or `--notes "text"`, otherwise `notes` is empty
 
 Each build replaces older installers and manifests in `dist/`; any unrelated file there stops the build with an error and is left untouched. The intermediate `dotnet publish` output stays in `native/WallpaperChanger/bin/Release/net8.0-windows/win-x64/publish/` and never enters `dist/`; the tracked Inno Setup source lives in `tools/`, not in the repo root. `--skip-publish` reuses the existing publish output to rebuild just the installer and manifest. Pass `--iscc <path to ISCC.exe>` or set `ISCC` when Inno Setup is not in a common install location.
@@ -81,7 +81,7 @@ The built-in updater reads the fixed manifest `https://github.com/tiny-andr/Wall
 - `notes`: changelog text shown in the update prompt
 - `assets["windows-x64"]`: `name`, `url`, exact `size` in bytes, and `sha256` (64 hex chars; `sha256:<hex>` also accepted)
 
-The manifest is the only trusted source for the version, URL, size and checksum; installer downloads may fall back to mirrors, but a missing SHA-256 or size refuses automatic download.
+The manifest is the only trusted source for the version, URL, size and checksum; its `name` must be the canonical `WallpaperChanger-v<version>-win-x64.exe` for that `version`. Installer downloads may fall back to mirrors, but a missing SHA-256 or size refuses automatic download.
 
 ## License
 

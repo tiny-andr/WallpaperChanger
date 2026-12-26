@@ -42,7 +42,7 @@
 
 ## 下载安装
 
-到 [Releases](https://github.com/tiny-andr/WallpaperChanger/releases) 页面下载最新安装包（`WallpaperChanger-Setup-<版本号>.exe`，中文安装向导，适用于 Windows 10/11 x64）。重复安装即覆盖升级，已有配置会保留。
+到 [Releases](https://github.com/tiny-andr/WallpaperChanger/releases) 页面下载最新安装包（`WallpaperChanger-v<版本号>-win-x64.exe`，中文安装向导，适用于 Windows 10/11 x64）。重复安装即覆盖升级，已有配置会保留。
 
 应用为自包含发布，**无需安装 .NET 运行库**。
 
@@ -68,7 +68,7 @@ python tools/build_dist.py --notes-file release-notes.txt
 
 脚本依次执行 NativeAOT 发布、用 `tools/WallpaperChanger.iss` 编译安装包、生成更新清单。最终的交付物只出现在根目录 `dist/`：
 
-- `dist/WallpaperChanger-Setup-<version>.exe`：带版本号的安装包
+- `dist/WallpaperChanger-v<version>-win-x64.exe`：带版本号的安装包
 - `dist/latest.json`：内置更新读取的清单（版本、更新日志、下载地址、精确大小和 SHA-256）；`--notes-file` 或 `--notes "更新说明"` 提供更新日志，不传时 `notes` 为空
 
 每次构建会替换 `dist/` 里旧的安装包和清单，混入其他文件时脚本直接报错、不会删除它。`dotnet publish` 的中间产物留在 `native/WallpaperChanger/bin/Release/net8.0-windows/win-x64/publish/`，不进入 `dist/`；受版本控制的 Inno Setup 源脚本放在 `tools/` 下，仓库根目录不再单设 `installer/`。`--skip-publish` 可复用已有发布输出，只重打安装包和清单；Inno Setup 不在常见安装位置时用 `--iscc <ISCC.exe 路径>` 指定，或设置环境变量 `ISCC`。
@@ -83,7 +83,7 @@ python tools/build_dist.py --notes-file release-notes.txt
 - `notes`：更新弹窗里显示的更新日志
 - `assets["windows-x64"]`：`name`、`url`、精确的字节数 `size`、`sha256`（64 位十六进制；也接受 `sha256:<hex>`）
 
-清单是版本、地址、大小和校验值的唯一可信来源；安装包可从镜像下载，但缺少 SHA-256 或大小时会拒绝自动下载。
+清单是版本、地址、大小和校验值的唯一可信来源；其中 `name` 必须是按该 `version` 生成的规范名 `WallpaperChanger-v<version>-win-x64.exe`。安装包可从镜像下载，但缺少 SHA-256 或大小时会拒绝自动下载。
 
 ## 开源协议
 

@@ -3962,8 +3962,8 @@ namespace WallpaperChanger
             fake.Version = "9.9.9";
             fake.Notes = "Test release notes.";
             fake.PageUrl = Updater.ReleasesUrl;
-            fake.AssetName = "WallpaperChanger-Setup-9.9.9.exe";
-            fake.AssetUrl = "https://github.com/tiny-andr/WallpaperChanger/releases/download/v9.9.9/WallpaperChanger-Setup-9.9.9.exe";
+            fake.AssetName = Updater.CanonicalInstallerName(fake.Version);
+            fake.AssetUrl = "https://github.com/tiny-andr/WallpaperChanger/releases/download/v9.9.9/" + fake.AssetName;
             fake.Sha256 = "sha256:" + new string('a', 64);
             fake.AssetSize = 66631520;
             pendingUpdate = fake;
